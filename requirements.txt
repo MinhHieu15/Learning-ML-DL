@@ -1,0 +1,19 @@
+# Cài bằng setup_env.ps1 (script cài PyTorch CUDA riêng trước).
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+scipy
+jupyter
+ipykernel
+pytest
+tqdm
+opencv-python
+pillow
+albumentations
+ultralytics
+timm
+transformers
+tensorboard
+gradio
