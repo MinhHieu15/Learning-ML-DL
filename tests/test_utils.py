@@ -16,7 +16,6 @@ def draw():
     return random.random(), float(np.random.rand()), float(torch.rand(1))
 
 
-@DAY2
 def test_same_seed_same_numbers():
     set_seed(0)
     first = draw()
@@ -24,7 +23,6 @@ def test_same_seed_same_numbers():
     assert draw() == first
 
 
-@DAY2
 def test_different_seeds_differ():
     set_seed(0)
     a = draw()
@@ -33,7 +31,6 @@ def test_different_seeds_differ():
     assert all(x != y for x, y in zip(a, b))
 
 
-@DAY2
 def test_matches_library_seeding():
     set_seed(123)
     assert random.random() == random.Random(123).random()
@@ -42,7 +39,6 @@ def test_matches_library_seeding():
     assert torch.equal(torch.rand(3), expected)
 
 
-@DAY2
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU")
 def test_seeds_cuda():
     set_seed(7)
