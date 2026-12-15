@@ -16,4 +16,8 @@ def standardize(X: np.ndarray) -> np.ndarray:
     Returns:
         A new float array with the same shape as X.
     """
-    raise NotImplementedError
+    X = np.asarray(X, dtype=float)
+    mean = X.mean(axis=0)
+    std = X.std(axis=0)
+    std = np.where(std == 0, 1.0, std)  # constant column: (x - mean) is 0, so it stays 0
+    return (X - mean) / std

@@ -9,13 +9,11 @@ from mlkit.preprocessing import standardize
 DAY3 = pytest.mark.skip(reason="Day 3: delete the @DAY3 lines when done")
 
 
-@DAY3
 def test_matches_standard_scaler():
     X = np.random.default_rng(0).normal(5, 2, size=(200, 4))
     np.testing.assert_allclose(standardize(X), StandardScaler().fit_transform(X))
 
 
-@DAY3
 def test_mean_zero_std_one():
     X = np.random.default_rng(1).uniform(-10, 10, size=(50, 3))
     Z = standardize(X)
@@ -23,7 +21,6 @@ def test_mean_zero_std_one():
     np.testing.assert_allclose(Z.std(axis=0), 1)
 
 
-@DAY3
 def test_constant_column_becomes_zero():
     X = np.array([[1.0, 5.0], [2.0, 5.0], [3.0, 5.0]])
     Z = standardize(X)
@@ -31,7 +28,6 @@ def test_constant_column_becomes_zero():
     np.testing.assert_allclose(Z, StandardScaler().fit_transform(X))
 
 
-@DAY3
 def test_int_input_and_no_side_effects():
     X = np.array([[1, 10], [2, 20], [3, 30], [4, 40]])
     before = X.copy()
