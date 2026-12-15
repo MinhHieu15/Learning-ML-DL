@@ -39,3 +39,4 @@ Study Hub (both roadmaps in one window):
 
 | Day | Topic | Code | Notes |
 |---|---|---|---|
+| 001 | Project skeleton + environment check | [notebook](notebooks/day001_setup.ipynb) | [notes](notes/day001.md) |
