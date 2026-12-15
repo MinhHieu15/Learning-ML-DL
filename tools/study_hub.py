@@ -334,7 +334,7 @@ class LATrack(Track):
 class MLTrack(Track):
     LOCAL = {"PB": Path(r"D:\ML bootcamp"), "PCV": Path(r"D:\Introduction to computer vision")}
     LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
-    REF = re.compile(r"\b(PB|PCV|RR|AC|OC|AZ)\s+(\d+)(?:\s*›\s*([\d,\s–-]+\d))?")
+    REF = re.compile(r"\b(PB|PCV|RR|AC|OC|AZ)(?:\s+(\d+)(?:\s*›\s*([\d,\s–-]+\d))?|\s*\(([^)]*)\))")
 
     def courses(self):
         try:
@@ -374,9 +374,9 @@ class MLTrack(Track):
         for label, url in self.LINK.findall(study):
             if all(u != url for _, _, u in items):
                 items.append(("▶", label, url))
-        for code, sec, lectures in self.REF.findall(self.LINK.sub(r"\1", study)):
+        for code, sec, lectures, topic in self.REF.findall(self.LINK.sub(r"\1", study)):
             nums = self.lecture_numbers(lectures)
-            if code in self.LOCAL:
+            if code in self.LOCAL and sec:
                 folder = self.section_dir(self.LOCAL[code], int(sec))
                 if not folder:
                     items.append(("•", f"{code} {sec} (folder not found)", None))
@@ -388,7 +388,7 @@ class MLTrack(Track):
                     items.append(("▶", f"{code} {sec} · " + pretty(folder.name), folder))
             else:
                 info = courses.get(code, {})
-                label = f"{code} {sec}" + (f" › {lectures.strip()}" if lectures else "")
+                label = (f"{code} {sec}" + (f" › {lectures.strip()}" if lectures else "")) if sec else f"{code}: {topic}"
                 items.append(("▶", f"{label}  ({info.get('name', 'Drive')})", info.get("url")))
         if not items:
             items.append(("•", re.sub(r"[*`]", "", study)[:60] or "No video today", None))
