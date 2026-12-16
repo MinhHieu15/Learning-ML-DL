@@ -42,3 +42,4 @@ Study Hub (both roadmaps in one window):
 | 001 | Project skeleton + environment check | [notebook](notebooks/day001_setup.ipynb) | [notes](notes/day001.md) |
 | 002 | set_seed for reproducible runs | [notebook](notebooks/day002_seeds.ipynb) · [utils.py](lkit/utils.py) | [notes](notes/day002.md) |
 | 003 | Standardize features | [notebook](notebooks/day003_numpy.ipynb) · [preprocessing.py](lkit/preprocessing.py) | [notes](notes/day003.md) |
+| 004 | one_hot + stable softmax | [notebook](notebooks/day004_softmax.ipynb) · [functions.py](lkit/functions.py) | [notes](notes/day004.md) |

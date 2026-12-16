@@ -16,7 +16,10 @@ def one_hot(y: np.ndarray, k: int) -> np.ndarray:
     Returns:
         A float array of shape (n, k).
     """
-    raise NotImplementedError
+    y = np.asarray(y)
+    Y = np.zeros((len(y), k))
+    Y[np.arange(len(y)), y] = 1.0
+    return Y
 
 
 def softmax(z: np.ndarray, axis: int = -1) -> np.ndarray:
@@ -35,4 +38,6 @@ def softmax(z: np.ndarray, axis: int = -1) -> np.ndarray:
         A float array with the same shape as z. Values are in [0, 1] and
         sum to 1 along `axis`.
     """
-    raise NotImplementedError
+    z = np.asarray(z, dtype=float)
+    e = np.exp(z - z.max(axis=axis, keepdims=True))
+    return e / e.sum(axis=axis, keepdims=True)
