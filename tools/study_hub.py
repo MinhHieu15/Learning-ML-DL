@@ -518,9 +518,12 @@ def claude_task(win, status, buttons, track, prompt, label, on_done):
                  "Read,Write,Edit,NotebookEdit,Glob,Grep," + track.pytest_tool],
                 input=prompt, cwd=track.root, capture_output=True, encoding="utf-8", errors="replace",
                 timeout=20 * 60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            result["ok"] = p.returncode == 0
             result["out"] = (p.stdout or p.stderr).strip()
         except subprocess.TimeoutExpired:
             result["out"] = "Timed out after 20 minutes."
+        except OSError as e:
+            result["out"] = str(e)
 
     def poll():
         if "out" not in result:
@@ -531,6 +534,11 @@ def claude_task(win, status, buttons, track, prompt, label, on_done):
         win.protocol("WM_DELETE_WINDOW", win.destroy)
         for b in buttons:
             b.config(state="normal")
+        if not result.get("ok"):
+            hint = "\n\nOpen a terminal, run: claude auth login\nThen press the button again." \
+                if re.search(r"authenticat|log ?in", result["out"], re.I) else ""
+            status.config(text="✗ Claude could not finish:\n" + result["out"][-400:] + hint, fg=RED)
+            return
         on_done(result["out"])
 
     threading.Thread(target=work, daemon=True).start()
@@ -703,11 +711,36 @@ def build_track(root, body, t, reload):
                      font=(FONT, 8), justify="right").pack(side="right")
 
     # check and commit
+    checking = {}
+
     def check_and_commit():
+        """Run the tests in the background (they can take 30+ s), then show the report."""
+        if checking:
+            return
+        checking["on"] = True
         root.config(cursor="watch")
-        root.update()
-        tests = t.run(str(t.python), "-m", "pytest", "-q", "-p", "no:cacheprovider")
-        root.config(cursor="")
+        root.title("Study Hub: running tests…")
+
+        def work():
+            try:
+                checking["tests"] = t.run(str(t.python), "-m", "pytest", "-q", "-p", "no:cacheprovider")
+            except OSError as e:
+                checking["tests"] = subprocess.CompletedProcess([], 1, "", str(e))
+
+        def wait():
+            if "tests" not in checking:
+                root.after(200, wait)
+                return
+            tests = checking["tests"]
+            checking.clear()
+            root.config(cursor="")
+            root.title("Study Hub")
+            report(tests)
+
+        threading.Thread(target=work, daemon=True).start()
+        wait()
+
+    def report(tests):
         files = t.git("status", "--short").splitlines()
         nb = t.notebook_report(day) or {"empty": ["notebook not created"], "errors": [], "answered": False}
         notes = t.note_blank_list(day)
@@ -857,7 +890,7 @@ def build_track(root, body, t, reload):
     return check_and_commit, committed
 
 
-def show(tracks, start_key, week=False):
+def show(tracks, start_key, lock, week=False):
     global S
     try:
         import ctypes
@@ -928,6 +961,20 @@ def show(tracks, start_key, week=False):
         state["hub_week_shown"] = today.isoformat()  # auto-show once every Sunday
         tracks[0].save_state(state)
         root.after(300, lambda: week_window(root, tracks))
+
+    def listen():
+        """Opening the app again brings this window back, even when it is snoozed."""
+        try:
+            lock.accept()[0].close()
+            root.deiconify()
+            root.lift()
+        except BlockingIOError:
+            pass
+        timer["id"] = root.after(300, listen)
+
+    timer = {}
+    listen()
+    root.bind("<Destroy>", lambda e: root.after_cancel(timer["id"]) if e.widget is root else None)
     root.mainloop()
     return reload
 
@@ -944,12 +991,16 @@ def main():
     try:
         lock.bind(("127.0.0.1", 47614))  # only one window at a time
     except OSError:
+        if "--check" not in sys.argv:  # ask the running window to come back
+            socket.create_connection(("127.0.0.1", 47614), timeout=2).close()
         sys.exit(0)
+    lock.listen()
+    lock.setblocking(False)
     week, key = "--week" in sys.argv, (pending or tracks)[0].key
     if "--track" in sys.argv[:-1]:
         key = sys.argv[sys.argv.index("--track") + 1]
     while True:
-        r = show(tracks, key, week)
+        r = show(tracks, key, lock, week)
         if not r["again"]:
             break
         week, key = False, r["key"]  # reopen with fresh status after a commit
